@@ -56,8 +56,9 @@ module "cert_manager_irsa" {
 
   name = "cert-manager"
 
-  attach_cert_manager_policy    = true
-  cert_manager_hosted_zone_arns = ["arn:aws:route53:::hostedzone/IClearlyMadeThisUp"]
+  attach_cert_manager_policy           = true
+  cert_manager_hosted_zone_arns        = ["arn:aws:route53:::hostedzone/IClearlyMadeThisUp"]
+  cert_manager_restrict_to_txt_records = true
 
   oidc_providers = {
     this = {
@@ -163,10 +164,12 @@ module "external_secrets_irsa" {
 
   name = "external-secrets"
 
-  attach_external_secrets_policy         = true
-  external_secrets_ssm_parameter_arns    = ["arn:aws:ssm:*:*:parameter/foo"]
-  external_secrets_secrets_manager_arns  = ["arn:aws:secretsmanager:*:*:secret:bar"]
-  external_secrets_ssm_create_permission = true
+  attach_external_secrets_policy                      = true
+  external_secrets_ssm_parameter_arns                 = ["arn:aws:ssm:*:*:parameter/foo"]
+  external_secrets_secrets_manager_arns               = ["arn:aws:secretsmanager:*:*:secret:bar"]
+  external_secrets_ssm_create_permission              = true
+  external_secrets_secrets_manager_create_permission  = true
+  external_secrets_secrets_manager_sharing_permission = true
 
   oidc_providers = {
     this = {
@@ -360,8 +363,10 @@ module "vpc_cni_ipv4_irsa" {
 
   name = "vpc-cni-ipv4"
 
-  attach_vpc_cni_policy = true
-  vpc_cni_enable_ipv4   = true
+  attach_vpc_cni_policy                 = true
+  vpc_cni_enable_ipv4                   = true
+  vpc_cni_enable_cloudwatch_logs        = true
+  vpc_cni_cloudwatch_logs_cluster_names = [module.eks.cluster_name]
 
   oidc_providers = {
     this = {

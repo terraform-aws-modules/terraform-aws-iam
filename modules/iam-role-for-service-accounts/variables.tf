@@ -176,6 +176,13 @@ variable "cert_manager_hosted_zone_arns" {
   default     = []
 }
 
+# TODO - default to `true` at next breaking change
+variable "cert_manager_restrict_to_txt_records" {
+  description = "Determines whether Cert manager may change only TXT records, as cert-manager recommends. Defaults to `false` for backwards compatibility; the default changes to `true` in v7.0"
+  type        = bool
+  default     = false
+}
+
 # Cluster autoscaler
 variable "attach_cluster_autoscaler_policy" {
   description = "Determines whether to attach the Cluster Autoscaler IAM policy to the role"
@@ -286,6 +293,13 @@ variable "external_secrets_kms_key_arns" {
 
 variable "external_secrets_secrets_manager_create_permission" {
   description = "Determines whether External Secrets may use secretsmanager:CreateSecret"
+  type        = bool
+  default     = false
+}
+
+# TODO - default to `true` at next breaking change, as upstream grants these for pushing secrets
+variable "external_secrets_secrets_manager_sharing_permission" {
+  description = "Determines whether External Secrets may set resource policies on, and replicate to other regions, the secrets in `external_secrets_secrets_manager_arns`. A resource policy can grant other principals and accounts access to a secret"
   type        = bool
   default     = false
 }
@@ -430,10 +444,11 @@ variable "vpc_cni_enable_hyperpod" {
   default     = false
 }
 
+# TODO - default to `["*"]` at next breaking change
 variable "vpc_cni_cloudwatch_logs_cluster_names" {
-  description = "EKS cluster names whose network policy log groups (`/aws/eks/<cluster-name>/cluster`) the VPC CNI may write to when `vpc_cni_enable_cloudwatch_logs` is `true`. Defaults to all clusters"
+  description = "EKS cluster names whose network policy log groups (`/aws/eks/<cluster-name>/cluster`) the VPC CNI may write to when `vpc_cni_enable_cloudwatch_logs` is `true`, plus the agent's `/aws/k8s-cluster/cluster` fallback. Use `[\"*\"]` for all clusters. When `null`, logs permissions are granted on all resources for backwards compatibility; the default changes to `[\"*\"]` in v7.0"
   type        = list(string)
-  default     = ["*"]
+  default     = null
 }
 
 # Node termination handler

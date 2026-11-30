@@ -119,10 +119,15 @@ data "aws_iam_policy_document" "cert_manager" {
 
       resources = var.cert_manager_hosted_zone_arns
 
-      condition {
-        test     = "ForAllValues:StringEquals"
-        variable = "route53:ChangeResourceRecordSetsRecordTypes"
-        values   = ["TXT"]
+      # TODO - always apply at next breaking change
+      dynamic "condition" {
+        for_each = var.cert_manager_restrict_to_txt_records ? [1] : []
+
+        content {
+          test     = "ForAllValues:StringEquals"
+          variable = "route53:ChangeResourceRecordSetsRecordTypes"
+          values   = ["TXT"]
+        }
       }
     }
   }
@@ -147,6 +152,8 @@ data "aws_iam_policy_document" "cluster_autoscaler" {
       "autoscaling:DescribeAutoScalingInstances",
       "autoscaling:DescribeLaunchConfigurations",
       "autoscaling:DescribeScalingActivities",
+      # TODO - remove at next breaking change. Cluster autoscaler 1.24 and older call it
+      "autoscaling:DescribeTags",
       "ec2:DescribeLaunchTemplateVersions",
       "ec2:DescribeInstanceTypes",
       "eks:DescribeNodegroup",
@@ -642,6 +649,17 @@ data "aws_iam_policy_document" "external_secrets" {
         "secretsmanager:CreateSecret",
         "secretsmanager:PutSecretValue",
         "secretsmanager:TagResource",
+      ]
+
+      resources = var.external_secrets_secrets_manager_arns
+    }
+  }
+
+  dynamic "statement" {
+    for_each = length(var.external_secrets_secrets_manager_arns) > 0 && var.external_secrets_secrets_manager_sharing_permission ? [1] : []
+
+    content {
+      actions = [
         "secretsmanager:PutResourcePolicy",
         "secretsmanager:DeleteResourcePolicy",
         "secretsmanager:ReplicateSecretToRegions",
@@ -1460,8 +1478,24 @@ data "aws_iam_policy_document" "vpc_cni" {
   }
 
   # https://github.com/aws/aws-network-policy-agent#enable-cloudwatch-logs
+  # TODO - remove at next breaking change, when `vpc_cni_cloudwatch_logs_cluster_names` defaults to `["*"]`
   dynamic "statement" {
-    for_each = var.vpc_cni_enable_cloudwatch_logs ? [1] : []
+    for_each = var.vpc_cni_enable_cloudwatch_logs && var.vpc_cni_cloudwatch_logs_cluster_names == null ? [1] : []
+
+    content {
+      sid = "CloudWatchLogs"
+      actions = [
+        "logs:DescribeLogGroups",
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+      ]
+      resources = ["*"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.vpc_cni_enable_cloudwatch_logs && var.vpc_cni_cloudwatch_logs_cluster_names != null ? [1] : []
 
     content {
       sid = "CloudWatchLogsWrites"
@@ -1480,7 +1514,7 @@ data "aws_iam_policy_document" "vpc_cni" {
   }
 
   dynamic "statement" {
-    for_each = var.vpc_cni_enable_cloudwatch_logs ? [1] : []
+    for_each = var.vpc_cni_enable_cloudwatch_logs && var.vpc_cni_cloudwatch_logs_cluster_names != null ? [1] : []
 
     content {
       sid       = "CloudWatchLogsReads"
@@ -1489,14 +1523,11 @@ data "aws_iam_policy_document" "vpc_cni" {
     }
   }
 
-  dynamic "statement" {
-    for_each = var.vpc_cni_enable_ipv4 || var.vpc_cni_enable_ipv6 ? [1] : []
-
-    content {
-      sid       = "CreateTags"
-      actions   = ["ec2:CreateTags"]
-      resources = ["arn:${local.partition}:ec2:*:*:network-interface/*"]
-    }
+  # TODO - emit only when IPv4 or IPv6 is enabled at next breaking change
+  statement {
+    sid       = "CreateTags"
+    actions   = ["ec2:CreateTags"]
+    resources = ["arn:${local.partition}:ec2:*:*:network-interface/*"]
   }
 
   # https://github.com/aws/amazon-vpc-cni-k8s/blob/master/docs/iam-policy.md#sagemaker-hyperpod-nodes
@@ -1526,10 +1557,11 @@ data "aws_iam_policy_document" "vpc_cni" {
 ################################################################################
 
 # https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/install-CloudWatch-Observability-EKS-addon.html
-# `CloudWatchAgentServerPolicy` includes the X-Ray permissions the agent needs
 resource "aws_iam_role_policy_attachment" "amazon_cloudwatch_observability" {
   for_each = { for k, v in {
     CloudWatchAgentServerPolicy = "arn:${local.partition}:iam::aws:policy/CloudWatchAgentServerPolicy"
+    # TODO - remove at next breaking change. `CloudWatchAgentServerPolicy` grants the same X-Ray actions
+    AWSXrayWriteOnlyAccess = "arn:${local.partition}:iam::aws:policy/AWSXrayWriteOnlyAccess"
   } : k => v if var.create && var.attach_cloudwatch_observability_policy }
 
   role       = aws_iam_role.this[0].name
