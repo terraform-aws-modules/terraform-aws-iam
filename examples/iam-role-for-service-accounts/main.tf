@@ -163,9 +163,10 @@ module "external_secrets_irsa" {
 
   name = "external-secrets"
 
-  attach_external_secrets_policy        = true
-  external_secrets_ssm_parameter_arns   = ["arn:aws:ssm:*:*:parameter/foo"]
-  external_secrets_secrets_manager_arns = ["arn:aws:secretsmanager:*:*:secret:bar"]
+  attach_external_secrets_policy         = true
+  external_secrets_ssm_parameter_arns    = ["arn:aws:ssm:*:*:parameter/foo"]
+  external_secrets_secrets_manager_arns  = ["arn:aws:secretsmanager:*:*:secret:bar"]
+  external_secrets_ssm_create_permission = true
 
   oidc_providers = {
     this = {
@@ -300,6 +301,41 @@ module "node_termination_handler_irsa" {
   tags = local.tags
 }
 
+module "pganalyze_irsa" {
+  source = "../../modules/iam-role-for-service-accounts"
+
+  name = "pganalyze"
+
+  attach_pganalyze_policy = true
+
+  oidc_providers = {
+    this = {
+      provider_arn               = module.eks.oidc_provider_arn
+      namespace_service_accounts = ["pganalyze:pganalyze-collector"]
+    }
+  }
+
+  tags = local.tags
+}
+
+module "aws_privateca_issuer_irsa" {
+  source = "../../modules/iam-role-for-service-accounts"
+
+  name = "aws-privateca-issuer"
+
+  attach_aws_privateca_issuer_policy = true
+  aws_privateca_issuer_acmca_arns    = ["arn:aws:acm-pca:eu-west-1:012345678901:certificate-authority/12345678-1234-1234-1234-123456789012"]
+
+  oidc_providers = {
+    this = {
+      provider_arn               = module.eks.oidc_provider_arn
+      namespace_service_accounts = ["aws-privateca-issuer:aws-privateca-issuer"]
+    }
+  }
+
+  tags = local.tags
+}
+
 module "velero_irsa" {
   source = "../../modules/iam-role-for-service-accounts"
 
@@ -307,6 +343,7 @@ module "velero_irsa" {
 
   attach_velero_policy  = true
   velero_s3_bucket_arns = ["arn:aws:s3:::velero-backups"]
+  velero_kms_arns       = ["arn:aws:kms:*:*:key/1234abcd-12ab-34cd-56ef-1234567890ab"]
 
   oidc_providers = {
     this = {
