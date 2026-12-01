@@ -176,6 +176,13 @@ variable "cert_manager_hosted_zone_arns" {
   default     = []
 }
 
+# TODO - default to `true` at next breaking change
+variable "cert_manager_restrict_to_txt_records" {
+  description = "Determines whether Cert manager may change only TXT records, as cert-manager recommends. Defaults to `false` for backwards compatibility; the default changes to `true` in v7.0"
+  type        = bool
+  default     = false
+}
+
 # Cluster autoscaler
 variable "attach_cluster_autoscaler_policy" {
   description = "Determines whether to attach the Cluster Autoscaler IAM policy to the role"
@@ -227,6 +234,12 @@ variable "mountpoint_s3_csi_kms_arns" {
   default     = []
 }
 
+variable "mountpoint_s3_csi_directory_bucket_arns" {
+  description = "S3 directory bucket (S3 Express One Zone) ARNs to allow Mountpoint S3 CSI driver to create sessions for"
+  type        = list(string)
+  default     = []
+}
+
 variable "mountpoint_s3_csi_path_arns" {
   description = "S3 path ARNs to allow Mountpoint S3 CSI driver to manage items at the provided path(s). This is required if `attach_mountpoint_s3_csi_policy = true`"
   type        = list(string)
@@ -242,7 +255,7 @@ variable "attach_efs_csi_policy" {
 
 # External DNS
 variable "attach_external_dns_policy" {
-  description = "Determines whether to attach the External DNS IAM policy to the role"
+  description = "Determines whether to attach the External DNS IAM policy to the role. Also grants `route53:ListTagsForResource` for ExternalDNS v0.15.1 and older; that grant will be removed in v7.0, so run ExternalDNS v0.16.0 or later"
   type        = bool
   default     = false
 }
@@ -284,6 +297,19 @@ variable "external_secrets_secrets_manager_create_permission" {
   default     = false
 }
 
+# TODO - default to `true` at next breaking change, as upstream grants these for pushing secrets
+variable "external_secrets_secrets_manager_sharing_permission" {
+  description = "Determines whether External Secrets may set resource policies on, and replicate to other regions, the secrets in `external_secrets_secrets_manager_arns`. A resource policy can grant other principals and accounts access to a secret"
+  type        = bool
+  default     = false
+}
+
+variable "external_secrets_ssm_create_permission" {
+  description = "Determines whether External Secrets has permission to create/update SSM parameters (`PushSecret`)"
+  type        = bool
+  default     = false
+}
+
 # FSx Lustre CSI
 variable "attach_fsx_lustre_csi_policy" {
   description = "Determines whether to attach the FSx for Lustre CSI Driver IAM policy to the role"
@@ -317,8 +343,7 @@ variable "attach_load_balancer_controller_policy" {
   default     = false
 }
 
-# https://kubernetes-sigs.github.io/aws-load-balancer-controller/v2.4/guide/targetgroupbinding/targetgroupbinding/#reference
-# https://kubernetes-sigs.github.io/aws-load-balancer-controller/v2.4/deploy/installation/#setup-iam-manually
+# https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/deploy/installation.md#special-iam-cases
 variable "attach_load_balancer_controller_targetgroup_binding_only_policy" {
   description = "Determines whether to attach the Load Balancer Controller policy for the TargetGroupBinding only"
   type        = bool
@@ -331,7 +356,7 @@ variable "load_balancer_controller_targetgroup_arns" {
   default     = []
 }
 
-# https://kubernetes-sigs.github.io/aws-load-balancer-controller/v3.4/install/aga_controller_iam_policy.json
+# https://github.com/kubernetes-sigs/aws-load-balancer-controller/blob/main/docs/install/aga_controller_iam_policy.json
 variable "attach_load_balancer_controller_aga_policy" {
   description = "Determines whether to attach the Load Balancer Controller policy for AWS Global Accelerator (AGA) support"
   type        = bool
@@ -376,6 +401,18 @@ variable "velero_s3_bucket_arns" {
   default     = []
 }
 
+variable "velero_s3_bucket_path_arns" {
+  description = "List of S3 bucket path ARNs that Velero needs access to in order to backup and restore cluster resources. Defaults to all objects in `velero_s3_bucket_arns`"
+  type        = list(string)
+  default     = []
+}
+
+variable "velero_kms_arns" {
+  description = "List of KMS key ARNs that Velero needs access to in order to encrypt restored EBS volumes"
+  type        = list(string)
+  default     = []
+}
+
 # VPC CNI
 variable "attach_vpc_cni_policy" {
   description = "Determines whether to attach the VPC CNI IAM policy to the role"
@@ -401,6 +438,19 @@ variable "vpc_cni_enable_ipv6" {
   default     = false
 }
 
+variable "vpc_cni_enable_hyperpod" {
+  description = "Determines whether to enable the additional permissions required by the VPC CNI on SageMaker HyperPod nodes"
+  type        = bool
+  default     = false
+}
+
+# TODO - default to `["*"]` at next breaking change
+variable "vpc_cni_cloudwatch_logs_cluster_names" {
+  description = "EKS cluster names whose network policy log groups (`/aws/eks/<cluster-name>/cluster`) the VPC CNI may write to when `vpc_cni_enable_cloudwatch_logs` is `true`, plus the agent's `/aws/k8s-cluster/cluster` fallback. Use `[\"*\"]` for all clusters. When `null`, logs permissions are granted on all resources for backwards compatibility; the default changes to `[\"*\"]` in v7.0"
+  type        = list(string)
+  default     = null
+}
+
 # Node termination handler
 variable "attach_node_termination_handler_policy" {
   description = "Determines whether to attach the Node Termination Handler policy to the role"
@@ -410,6 +460,26 @@ variable "attach_node_termination_handler_policy" {
 
 variable "node_termination_handler_sqs_queue_arns" {
   description = "List of SQS ARNs that contain node termination events"
+  type        = list(string)
+  default     = []
+}
+
+# PGAnalyze
+variable "attach_pganalyze_policy" {
+  description = "Determines whether to attach the pganalyze IAM policy to the role"
+  type        = bool
+  default     = false
+}
+
+# AWS Private CA Issuer
+variable "attach_aws_privateca_issuer_policy" {
+  description = "Determines whether to attach the AWS Private CA Issuer IAM policy to the role"
+  type        = bool
+  default     = false
+}
+
+variable "aws_privateca_issuer_acmca_arns" {
+  description = "List of ACM Private CA ARNs to issue certificates from"
   type        = list(string)
   default     = []
 }
