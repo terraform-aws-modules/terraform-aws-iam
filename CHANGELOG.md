@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.12.0](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.11.3...v6.12.0) (2026-12-01)
+
+### Features
+
+* Align `iam-role-for-service-accounts` policies with upstream projects and pod identity ([#674](https://github.com/terraform-aws-modules/terraform-aws-iam/issues/674)) ([cea9704](https://github.com/terraform-aws-modules/terraform-aws-iam/commit/cea970439d2cf758238d9e863366a63a27ddc7a8))
+
 ## [6.11.3](https://github.com/terraform-aws-modules/terraform-aws-iam/compare/v6.11.2...v6.11.3) (2026-11-25)
 
 ### Bug Fixes
