@@ -205,6 +205,15 @@ module "iam_role_github_oidc" {
 }
 ```
 
+> [!NOTE]
+> Repositories created after July 15, 2026, and older ones that opted in or were renamed or transferred after that date, get GitHub's [immutable OIDC subject](https://docs.github.com/en/actions/reference/security/oidc), which includes the owner and repository IDs: `repo:OWNER@OWNER-ID/REPO@REPO-ID:...`. For those repositories the subjects need that form, otherwise the role can't be assumed:
+>
+> ```hcl
+> oidc_wildcard_subjects = ["OWNER@OWNER-ID/REPO@REPO-ID:*"]
+> ```
+>
+> `gh api repos/OWNER/REPO/actions/oidc/customization/sub` returns your repository's `sub_claim_prefix`.
+
 ### IAM Role - SAML 2.0
 
 Creates an IAM role that trusts a SAML provider. Useful for trusting external identity providers such as Okta, OneLogin, etc.
