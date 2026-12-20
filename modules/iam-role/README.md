@@ -27,6 +27,15 @@ module "iam_role" {
 }
 ```
 
+> [!NOTE]
+> Repositories created after July 15, 2026, and older ones that opted in or were renamed or transferred after that date, get GitHub's [immutable OIDC subject](https://docs.github.com/en/actions/reference/security/oidc), which includes the owner and repository IDs: `repo:OWNER@OWNER-ID/REPO@REPO-ID:...`. For those repositories the subjects need that form, otherwise the role can't be assumed:
+>
+> ```hcl
+> oidc_wildcard_subjects = ["OWNER@OWNER-ID/REPO@REPO-ID:*"]
+> ```
+>
+> `gh api repos/OWNER/REPO/actions/oidc/customization/sub` returns your repository's `sub_claim_prefix`.
+
 ### [IAM Role - GitHub Enterprise Server OIDC](https://docs.github.com/en/enterprise-server@3.7/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services)
 
 For GitHub Enterprise Server, users will need to provide value for the `oidc_audience` and `provider_urls` to suit their `<GITHUB_ORG>` installation:
