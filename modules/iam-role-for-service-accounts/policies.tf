@@ -1506,10 +1506,11 @@ data "aws_iam_policy_document" "vpc_cni" {
       ]
       # The agent logs to /aws/k8s-cluster/cluster on nodes without the `aws:eks:cluster-name` tag (Karpenter, self-managed)
       # https://github.com/aws/aws-network-policy-agent/blob/main/pkg/ebpf/events/events.go
-      resources = concat(
-        [for name in var.vpc_cni_cloudwatch_logs_cluster_names : "arn:${local.partition}:logs:*:*:log-group:/aws/eks/${name}/cluster:*"],
-        ["arn:${local.partition}:logs:*:*:log-group:/aws/k8s-cluster/cluster:*"],
-      )
+      # `CreateLogGroup` is authorized on the log group ARN, the other two actions on the log stream ARN (`:*`)
+      resources = flatten([for arn in concat(
+        [for name in var.vpc_cni_cloudwatch_logs_cluster_names : "arn:${local.partition}:logs:*:*:log-group:/aws/eks/${name}/cluster"],
+        ["arn:${local.partition}:logs:*:*:log-group:/aws/k8s-cluster/cluster"],
+      ) : [arn, "${arn}:*"]])
     }
   }
 
@@ -1517,9 +1518,11 @@ data "aws_iam_policy_document" "vpc_cni" {
     for_each = var.vpc_cni_enable_cloudwatch_logs && var.vpc_cni_cloudwatch_logs_cluster_names != null ? [1] : []
 
     content {
-      sid       = "CloudWatchLogsReads"
+      sid = "CloudWatchLogsReads"
+      # `logs:DescribeLogGroups` does not support resource-level permissions
+      # https://docs.aws.amazon.com/service-authorization/latest/reference/list_logs.html
       actions   = ["logs:DescribeLogGroups"]
-      resources = ["arn:${local.partition}:logs:*:*:log-group::log-stream*"]
+      resources = ["*"]
     }
   }
 
